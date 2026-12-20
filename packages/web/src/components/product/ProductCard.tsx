@@ -8,6 +8,7 @@ import { resolveColorValue } from './ColorSelector'
 import { useCart } from '../../lib/cart-context'
 import { productProps, track } from '../../lib/analytics'
 import { sortVariantsBySize } from '../../lib/sizes'
+import { mainImages } from '../../lib/product-images'
 import { useUIStore } from '../../store/ui'
 import {
   SizeGuideContent,
@@ -33,7 +34,7 @@ export function ProductCard({ product, bgClass = 'bg-cream', showAddToCart = fal
   const totalStock = product.variants?.reduce((sum, v) => sum + v.stock, 0) || 0
   const isSoldOut = totalStock === 0
   const priceDisplay = `฿${product.price.toLocaleString('th-TH')}`
-  const images = product.images ?? []
+  const images = mainImages(product.images)
   const primary = images[0]
   const secondary = images[1]
 

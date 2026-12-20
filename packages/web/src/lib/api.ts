@@ -93,6 +93,7 @@ export interface ProductImage {
   position: number
   alt_text?: string
   color?: string
+  size?: string | null
 }
 
 export interface UserProfile {
@@ -140,6 +141,7 @@ export interface CatalogImage {
   url: string
   position: number | null
   alt_text: string | null
+  size?: string | null
 }
 
 export interface CatalogSpec {
@@ -246,6 +248,7 @@ export async function saveCatalogProduct(product: CatalogProduct): Promise<Catal
         id: image.id,
         url: image.url,
         alt_text: image.alt_text,
+        size: image.size ?? null,
       })),
       size_chart: product.size_chart.map((row) => ({
         id: row.id,

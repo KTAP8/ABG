@@ -34,6 +34,7 @@ const imageSchema = z.object({
   id: z.string().uuid().optional(),
   url: z.string().trim().url().max(2000),
   alt_text: z.string().trim().max(300).nullable().optional(),
+  size: z.string().trim().max(40).nullable().optional(),
 })
 
 const measureText = z.string().trim().max(80).nullable()
@@ -254,6 +255,12 @@ router.patch('/', async (c) => {
     throw new AppError(400, 'variant_duplicate_pair')
   }
 
+  // A photo set must belong to a size, or it would never be shown.
+  const sizeNames = new Set(data.variants.map((variant) => variant.size))
+  if (data.images.some((image) => image.size && !sizeNames.has(image.size))) {
+    throw new AppError(400, 'photo_size_unknown')
+  }
+
   const payloadVariantIds = data.variants.flatMap((variant) => (variant.id ? [variant.id] : []))
   if (!uniqueIds(payloadVariantIds)) throw new AppError(400, 'invalid_catalog')
 
@@ -388,18 +395,21 @@ router.patch('/', async (c) => {
   }
 
   const existingImages = data.images.flatMap((image, index) =>
-    image.id ? [{ id: image.id, slot: index, alt: blankToNull(image.alt_text) }] : [],
+    image.id
+      ? [{ id: image.id, slot: index, alt: blankToNull(image.alt_text), size: blankToNull(image.size) }]
+      : [],
   )
   if (existingImages.length) {
     const values = sql.join(
-      existingImages.map((image) => sql`(${image.id}::uuid, ${image.slot}::integer, ${image.alt}::text)`),
+      existingImages.map((image) => sql`(${image.id}::uuid, ${image.slot}::integer, ${image.alt}::text, ${image.size}::text)`),
       sql`, `,
     )
     await db.execute(sql`
       UPDATE product_images AS i
       SET position = data.slot,
-          alt_text = data.alt
-      FROM (VALUES ${values}) AS data(id, slot, alt)
+          alt_text = data.alt,
+          size = data.size
+      FROM (VALUES ${values}) AS data(id, slot, alt, size)
       WHERE i.id = data.id
         AND i.product_id = ${data.id}::uuid
     `)
@@ -408,7 +418,14 @@ router.patch('/', async (c) => {
   const freshImages = data.images.flatMap((image, index) =>
     image.id
       ? []
-      : [{ url: image.url, alt_text: blankToNull(image.alt_text), position: index }],
+      : [
+          {
+            url: image.url,
+            alt_text: blankToNull(image.alt_text),
+            size: blankToNull(image.size),
+            position: index,
+          },
+        ],
   )
   if (freshImages.length) {
     await db.insert(product_images).values(
@@ -416,6 +433,7 @@ router.patch('/', async (c) => {
         product_id: data.id,
         url: image.url,
         alt_text: image.alt_text,
+        size: image.size,
         position: image.position,
       })),
     )

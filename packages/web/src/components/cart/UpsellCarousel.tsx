@@ -6,6 +6,7 @@ import { useCart } from '../../lib/cart-context'
 import { productProps, track } from '../../lib/analytics'
 import { formatPrice } from '../../lib/format'
 import { sortVariantsBySize } from '../../lib/sizes'
+import { mainImages } from '../../lib/product-images'
 import { SizePill } from '../ui/SizePill'
 
 interface UpsellCarouselProps {
@@ -36,7 +37,7 @@ function UpsellCard({ product, onNavigate }: { product: Product; onNavigate?: ()
   const variants = sortVariantsBySize(product.variants ?? [])
   const available = variants.filter((variant) => variant.stock > 0)
   const name = i18n.language?.startsWith('th') && product.name_th ? product.name_th : product.name
-  const image = product.images?.[0]
+  const image = mainImages(product.images)[0]
 
   async function add(variantId: string) {
     if (adding) return

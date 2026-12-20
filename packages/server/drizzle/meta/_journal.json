@@ -120,6 +120,13 @@
       "when": 1785000000000,
       "tag": "0016_coupon_free_shipping",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1785100000000,
+      "tag": "0017_product_image_size",
+      "breakpoints": true
     }
   ]
 }

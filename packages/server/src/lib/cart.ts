@@ -7,6 +7,7 @@ import {
   product_images,
 } from './schema'
 import type { Db } from './db'
+import { imagesFor } from './images'
 import { AppError } from '../middleware/errorHandler'
 
 const GUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -128,15 +129,17 @@ export async function enrichCartItems(db: Db, cartId: string): Promise<EnrichedC
         url: product_images.url,
         color: product_images.color,
         position: product_images.position,
+        size: product_images.size,
       })
       .from(product_images)
       .where(eq(product_images.product_id, row.product_id))
       .orderBy(asc(product_images.position))
 
+    const sizeImages = imagesFor(images, row.size)
     const colorMatch = row.color
-      ? images.find((img) => img.color && img.color.toLowerCase() === row.color!.toLowerCase())
+      ? sizeImages.find((img) => img.color && img.color.toLowerCase() === row.color!.toLowerCase())
       : undefined
-    const imageUrl = colorMatch?.url ?? images[0]?.url ?? null
+    const imageUrl = colorMatch?.url ?? sizeImages[0]?.url ?? null
 
     enriched.push({
       id: row.id,

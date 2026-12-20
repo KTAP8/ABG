@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './lib/auth-context'
 import { AuthToasts } from './lib/auth-toasts'
@@ -22,8 +23,9 @@ import Onboarding from './pages/Onboarding'
 import Profile from './pages/Profile'
 import Cart from './pages/Cart'
 import CheckoutSuccess from './pages/CheckoutSuccess'
-import ShopOrder from './pages/ShopOrder'
-import Catalog from './pages/Catalog'
+
+// Lazy and DEV-only, so production builds leave the admin out.
+const AdminApp = import.meta.env.DEV ? lazy(() => import('./pages/admin/AdminApp')) : null
 
 export default function App() {
   return (
@@ -50,8 +52,16 @@ export default function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout/success" element={<CheckoutSuccess />} />
-              {import.meta.env.DEV && <Route path="/admin/shop" element={<ShopOrder />} />}
-              {import.meta.env.DEV && <Route path="/admin/catalog" element={<Catalog />} />}
+              {AdminApp && (
+                <Route
+                  path="/admin/*"
+                  element={
+                    <Suspense fallback={null}>
+                      <AdminApp />
+                    </Suspense>
+                  }
+                />
+              )}
             </Routes>
             <CartDrawer />
             <ConsentBanner />

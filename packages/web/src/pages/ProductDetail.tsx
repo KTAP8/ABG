@@ -16,6 +16,7 @@ import { getProduct } from '../lib/api'
 import type { Product, ProductVariant } from '../lib/api'
 import { useCart } from '../lib/cart-context'
 import { sortVariantsBySize } from '../lib/sizes'
+import { imagesFor } from '../lib/product-images'
 import { productProps, track } from '../lib/analytics'
 import { useToast } from '../lib/toast-context'
 import { useUIStore } from '../store/ui'
@@ -123,8 +124,17 @@ export default function ProductDetail() {
     new Set(product?.variants?.map((v) => v.color).filter(Boolean)),
   ) as string[]
 
-  const filteredImages =
-    product?.images?.filter((img) => !img.color || img.color === selectedColor) || []
+  const filteredImages = imagesFor(
+    product?.images?.filter((img) => !img.color || img.color === selectedColor) || [],
+    selectedVariant?.size,
+  )
+  // Changes only when a different set of photos is on screen, not on every size click.
+  const imageSetKey = filteredImages.map((img) => img.id).join()
+
+  useEffect(() => {
+    setActiveImageIndex(0)
+    imageColumnRef.current?.scrollTo({ top: 0 })
+  }, [imageSetKey])
 
   const variantsForColor = sortVariantsBySize(
     product?.variants?.filter((v) => (v.color || '') === selectedColor) || [],
@@ -160,7 +170,7 @@ export default function ProductDetail() {
         if (obs) obs.observer.unobserve(obs.el)
       })
     }
-  }, [product, selectedColor, filteredImages.length])
+  }, [product, selectedColor, filteredImages.length, imageSetKey])
 
   const handleColorChange = (color: string) => {
     setSelectedColor(color)

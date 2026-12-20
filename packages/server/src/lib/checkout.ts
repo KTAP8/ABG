@@ -14,6 +14,7 @@ import type { Db } from './db'
 import { AppError } from '../middleware/errorHandler'
 import type { CartIdentity } from './cart'
 import { findCart } from './cart'
+import { imagesFor } from './images'
 import { createStripe, integrationIdentifier } from './stripe'
 import { createEmailClient, sendOrderConfirmationEmail } from './email'
 import type { Analytics } from './analytics'
@@ -433,22 +434,20 @@ async function orderLines(db: Db, orderId: string) {
         .select({
           productId: product_images.product_id,
           url: product_images.url,
+          size: product_images.size,
         })
         .from(product_images)
         .where(inArray(product_images.product_id, productIds))
         .orderBy(asc(product_images.position))
     : []
 
-  const firstImage = new Map<string, string>()
-  for (const image of images) {
-    if (image.productId && !firstImage.has(image.productId)) {
-      firstImage.set(image.productId, image.url)
-    }
-  }
-
   return lines.map((line) => ({
     ...line,
-    imageUrl: line.productId ? (firstImage.get(line.productId) ?? null) : null,
+    imageUrl:
+      imagesFor(
+        images.filter((image) => image.productId === line.productId),
+        line.size,
+      )[0]?.url ?? null,
   }))
 }
 

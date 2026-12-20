@@ -85,6 +85,8 @@ export const product_images = pgTable('product_images', {
   position: integer('position').default(0),
   alt_text: text('alt_text'),
   color: text('color'),
+  // NULL = the main set, used by every size without its own photos.
+  size: text('size'),
 })
 
 export const waitlist = pgTable(
